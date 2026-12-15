@@ -2,6 +2,8 @@ name: Windows release
 
 # ReefKit release convention, read by ReefKit Launcher (packaging/reefkit_release.py):
 #   ShrimpIt-vX.Y.Z-win64.zip, ShrimpIt-vX.Y.Z-setup.exe, SHA256SUMS.txt, Markdown notes.
+# plus the MCP server (packaging/mcp_release.py): ShrimpIt-MCP-vX.Y.Z-win64.zip and ShrimpIt-MCP-vX.Y.Z.mcpb,
+# also listed in SHA256SUMS.txt. The runner's Node.js (npx) packs the .mcpb with the pinned MCPB CLI.
 # - Pull request touching the packaging, or manual run: test, build and launch; nothing is published.
 # - Tag vX.Y.Z: the same, then a DRAFT release. Publishing it stays a manual decision.
 #   An existing draft only receives the standard files; a published release is never modified.
@@ -13,6 +15,9 @@ on:
       - '.github/workflows/release.yml'
       - 'packaging/**'
       - 'scripts/build_windows.ps1'
+      - 'scripts/build_mcp.ps1'
+      - 'scripts/verify_mcp.py'
+      - 'src/shrimpit/mcp_*.py'
       - 'pyproject.toml'
       - 'requirements-tested.txt'
       - 'CHANGELOG.md'
@@ -55,7 +60,7 @@ jobs:
         run: |
           python -m venv .venv
           .venv\Scripts\python.exe -m pip install --upgrade pip setuptools
-          .venv\Scripts\python.exe -m pip install -e ".[build,dev]" -c requirements-tested.txt
+          .venv\Scripts\python.exe -m pip install -e ".[build,dev,mcp]" -c requirements-tested.txt
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Compile the ExoQuant palette engine
         run: .venv\Scripts\python.exe scripts/build_png_engine.py
@@ -73,18 +78,23 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
       # Builds, self-tests the extracted ZIP without Python on the PATH, compiles the installer,
-      # writes SHA256SUMS.txt and the notes, then starts the interface from the extracted ZIP.
+      # builds the MCP ZIP and .mcpb and starts each over stdio (scripts/verify_mcp.py), writes
+      # SHA256SUMS.txt and the notes, then starts the interface from the extracted ZIP.
       - name: Build, check and launch the deliverables
         shell: pwsh
         run: ./scripts/build_windows.ps1 -Tag "$env:TAG"
+      # SHA256SUMS.txt lists the four files of the release: reefkit_release.py verify only knows the two
+      # convention files, so the whole file is checked by mcp_release.py.
       - name: Verify SHA256SUMS.txt
-        run: python packaging/reefkit_release.py verify --dir release
+        run: python packaging/mcp_release.py verify --release release --require-installer
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ShrimpIt-v${{ steps.version.outputs.version }}-windows
           path: |
             release/ShrimpIt-v${{ steps.version.outputs.version }}-win64.zip
             release/ShrimpIt-v${{ steps.version.outputs.version }}-setup.exe
+            release/ShrimpIt-MCP-v${{ steps.version.outputs.version }}-win64.zip
+            release/ShrimpIt-MCP-v${{ steps.version.outputs.version }}.mcpb
             release/SHA256SUMS.txt
             release/release-notes.md
           if-no-files-found: error
@@ -112,11 +122,11 @@ jobs:
           name: ShrimpIt-v${{ needs.build.outputs.version }}-windows
           path: release
       - name: Verify the downloaded files against SHA256SUMS.txt
-        run: python3 packaging/reefkit_release.py verify --dir release
+        run: python3 packaging/mcp_release.py verify --release release --require-installer
       - name: Create or complete the draft release
         run: |
           set -euo pipefail
-          files=("release/ShrimpIt-v$VERSION-win64.zip" "release/ShrimpIt-v$VERSION-setup.exe" release/SHA256SUMS.txt)
+          files=("release/ShrimpIt-v$VERSION-win64.zip" "release/ShrimpIt-v$VERSION-setup.exe" "release/ShrimpIt-MCP-v$VERSION-win64.zip" "release/ShrimpIt-MCP-v$VERSION.mcpb" release/SHA256SUMS.txt)
           state=$(gh release view "$TAG" --json isDraft --jq '.isDraft' 2>/dev/null || echo none)
           case "$state" in
             none)

@@ -1,0 +1,42 @@
+{
+  "manifest_version": "0.3",
+  "name": "shrimpit",
+  "display_name": "Shrimp'It",
+  "version": "@VERSION@",
+  "description": "Compresse, convertit, redimensionne et agrandit vos images (JPEG, PNG, WebP) localement, dans les dossiers que vous autorisez.",
+  "long_description": "Shrimp'It MCP donne à Claude les outils d'image de Shrimp'It : compression, conversion JPEG/PNG/WebP, agrandissement ×2/×3/×4 (photo, illustration, Pixel Art) et redimensionnement vers des dimensions précises. Tout se passe sur votre PC : aucune image n'est envoyée, aucun port réseau n'est ouvert. Claude ne lit et n'écrit que dans les dossiers que vous choisissez à l'installation ; vos originaux ne sont jamais modifiés, chaque résultat est un nouveau fichier.",
+  "author": { "name": "AoHane", "url": "https://github.com/AoHaneX" },
+  "repository": { "type": "git", "url": "https://github.com/AoHaneX/Shrimp-it" },
+  "homepage": "https://github.com/AoHaneX/Shrimp-it",
+  "documentation": "https://github.com/AoHaneX/Shrimp-it/blob/main/docs/mcp.md",
+  "support": "https://github.com/AoHaneX/Shrimp-it/issues",
+  "icon": "icon.png",
+  "license": "MIT",
+  "keywords": ["image", "compression", "conversion", "upscale", "jpeg", "png", "webp"],
+  "server": {
+    "type": "binary",
+    "entry_point": "server/shrimpit-mcp.exe",
+    "mcp_config": {
+      "command": "${__dirname}/server/shrimpit-mcp.exe",
+      "args": ["--allow-dir", "${user_config.allowed_directories}"]
+    }
+  },
+  "tools": [
+    { "name": "shrimpit_info", "description": "Version, dossiers autorisés, formats et limites." },
+    { "name": "shrimpit_compress_images", "description": "Allège des images sans les redimensionner." },
+    { "name": "shrimpit_convert_images", "description": "Convertit des images en JPEG, PNG ou WebP." },
+    { "name": "shrimpit_upscale_images", "description": "Agrandit des images ×2, ×3 ou ×4." },
+    { "name": "shrimpit_resize_images", "description": "Agrandit des images à des dimensions précises." }
+  ],
+  "tools_generated": false,
+  "compatibility": { "platforms": ["win32"] },
+  "user_config": {
+    "allowed_directories": {
+      "type": "directory",
+      "title": "Dossiers accessibles",
+      "description": "Dossiers où Claude peut lire vos images et écrire les résultats. Choisissez un dossier dédié plutôt que tout un disque.",
+      "multiple": true,
+      "required": true
+    }
+  }
+}

@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: '3.13'
       - run: python -m pip install --upgrade pip setuptools
-      - run: python -m pip install -e ".[audit]"
+      - run: python -m pip install -e ".[audit,mcp]"
       - run: python -m pip check
       - run: python -m bandit -r src -q
       - run: python -m pip_audit --skip-editable --progress-spinner off

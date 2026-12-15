@@ -36,13 +36,18 @@ Repository = "https://github.com/AoHaneX/Shrimp-it"
 Issues = "https://github.com/AoHaneX/Shrimp-it/issues"
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<10", "pytest-cov>=6,<8", "ruff>=0.14,<1"]
+# The MCP server (shrimpit-mcp) is optional: the desktop application never imports it.
+mcp = ["mcp>=2.3,<3"]
+dev = ["pytest>=8,<10", "pytest-cov>=6,<8", "ruff>=0.14,<1", "mcp>=2.3,<3"]
 audit = ["bandit>=1.9,<2", "pip-audit>=2.10,<3"]
 # ziglang provides the C compiler of scripts/build_png_engine.py (bundled ExoQuant palette engine).
 build = ["pyinstaller>=6.11,<7", "ziglang==0.15.2"]
 
 [project.gui-scripts]
 shrimpit = "shrimpit.__main__:main"
+
+[project.scripts]
+shrimpit-mcp = "shrimpit.mcp_server:main"
 
 [tool.setuptools.dynamic]
 version = { attr = "shrimpit.__version__" }
