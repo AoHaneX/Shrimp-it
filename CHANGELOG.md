@@ -3,7 +3,7 @@
 Chaque section `## X.Y.Z` devient la partie « Nouveautés » des notes de la release GitHub `vX.Y.Z`
 (`packaging/reefkit_release.py`).
 
-## Non publié
+## 1.4.0
 
 ### Ajouts
 
