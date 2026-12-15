@@ -17,9 +17,12 @@ Shrimpit/
 │   ├── check.ps1             Ruff, formatage et tests
 │   ├── security.ps1          pip check, Bandit et pip-audit
 │   ├── verify_compression.py Mesure des sorties de compression
-│   ├── build_windows.ps1     Livrables Windows dans release\ : PyInstaller, ZIP, autotest, installateur
+│   ├── build_windows.ps1     Livrables Windows dans release\ : PyInstaller, ZIP, autotest, installateur, MCP
+│   ├── build_mcp.ps1         Serveur MCP : ZIP et .mcpb dans release\, essais stdio, sommes SHA-256
+│   ├── verify_mcp.py         Session stdio réelle contre les sources ou un shrimpit-mcp.exe empaqueté
 │   └── build_preview_examples.py Régénération des exemples avant/après
-├── packaging/                Recette PyInstaller, lanceur, Inno Setup et convention de release ReefKit
+├── packaging/                Recettes PyInstaller (application et serveur MCP), Inno Setup, extension .mcpb
+│                             (mcpb/manifest.json), convention de release ReefKit et son complément MCP
 ├── .github/workflows/        Contrôles à chaque push, audit hebdomadaire, release Windows sur tag vX.Y.Z
 ├── .github/dependabot.yml    Mises à jour hebdomadaires des actions (épinglées par SHA) et de pip
 ├── tests/                    Tests du moteur et de l’interface
@@ -38,6 +41,8 @@ Shrimpit/
     ├── diagnostics.py        Journaux locaux de taille limitée
     ├── resources.py          Chemins des assets et du dossier de données
     ├── selftest.py           Autotest d’une version installée ou empaquetée
+    ├── mcp_server.py         Serveur MCP stdio : outils, résultats structurés, point d’entrée shrimpit-mcp
+    ├── mcp_access.py         Dossiers autorisés, chemins résolus, noms de sortie sans collision
     ├── assets/               Images, GIF, sons, police et licence
     └── gui/
         ├── main_window.py    Fenêtre principale et navigation
@@ -265,12 +270,51 @@ La désinstallation ne supprime jamais les images. Elle propose de supprimer
 par défaut : non) ; une désinstallation silencieuse les conserve. Le dossier et la clé `BlueShrimp` parents ne
 sont retirés que s’ils sont vides, car d’autres applications ReefKit peuvent les utiliser.
 
+## Serveur MCP
+
+`shrimpit-mcp` (`mcp_server.py`, guide utilisateur : [mcp.md](mcp.md)) expose le moteur à un client IA par le
+SDK Python `mcp` et le transport `stdio` : le client lance le processus à la demande, sans fenêtre ni port. Il
+n'importe jamais Qt (un test le vérifie) et appelle directement `processing.process`, donc `convert_image` et
+`upscale_image` : formats, réglages, algorithmes et limites sont ceux de l'application, y compris la règle
+qui n'autorise que l'agrandissement pour les dimensions personnalisées. `stdout` est réservé au protocole ;
+les diagnostics vont sur `stderr`.
+
+- **Outils** : `shrimpit_info`, `shrimpit_compress_images`, `shrimpit_convert_images`,
+  `shrimpit_upscale_images`, `shrimpit_resize_images`. Les schémas viennent des annotations (bornes de
+  qualité, énumérations des modes) ; les réglages sont revalidés par le moteur (`UpscaleSettings.validate`).
+  Une erreur de paramètre échoue l'appel ; une erreur de fichier reste dans le résultat de ce fichier, les
+  autres résultats d'un lot restant utilisables. La réponse est un `BatchResult` structuré, jamais de pixels.
+- **Dossiers** (`mcp_access.py`) : `--input-dir`, `--output-dir`, `--allow-dir` et variables
+  `SHRIMPIT_MCP_*`. Chaque chemin demandé passe par `os.path.realpath` avant d'être comparé aux dossiers
+  configurés : liens symboliques et jonctions sont suivis, un chemin relatif est refusé, et le parcours
+  récursif (désactivé par défaut) n'entre pas dans un dossier qui sort de la zone autorisée. Une
+  racine de disque est refusée comme dossier autorisé. Limite connue : entre le contrôle et l'écriture, un
+  lien créé par un autre processus local pourrait rediriger la sortie (fenêtre très courte, même compte).
+- **Sorties sans collision** : le moteur écrit sous un nom temporaire privé (`.shrimpit-<hex>.ext`, création
+  exclusive), puis `claim_name` renomme vers le premier nom libre (`nom-min.jpg`, `nom-min-2.jpg`…). Sous
+  Windows, renommer vers un fichier existant échoue : deux clients simultanés ne s'écrasent jamais, ce que
+  `scripts/verify_mcp.py` éprouve avec quatre processus. Les originaux ne sont jamais ouverts en écriture.
+- **Traitement** : un fichier à la fois dans un thread de travail (la boucle d'événements répond aux
+  annulations et signale la progression). Plafond de 100 fichiers par appel, pour rester sous les délais
+  des clients.
+- **Empaquetage** : `packaging/shrimpit-mcp.spec` (PyInstaller, console, sans PySide6) embarque `exoquant.dll` et les licences
+  tierces ; `packaging/mcp_release.py` produit le ZIP (`shrimpit-mcp.exe` à la racine) et prépare le dossier
+  de l'extension, que la CLI `@anthropic-ai/mcpb` (version épinglée dans `build_mcp.ps1`) valide et emballe à
+  partir de `packaging/mcpb/manifest.json`. `build_mcp.ps1` extrait chaque artefact dans un dossier à espaces
+  et accents et lance `verify_mcp.py --exe` avec un `PATH` réduit à Windows. `mcp_release.py finalize` ajoute
+  les deux fichiers à `SHA256SUMS.txt` et aux notes ; son `verify` contrôle le fichier entier, car l'outil
+  commun `reefkit_release.py` (identique dans chaque dépôt ReefKit) refuse les noms hors convention.
+
 ## Vérifications
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\check.ps1
 .\.venv\Scripts\python.exe .\scripts\verify_compression.py --output "$env:TEMP\shrimpit-mesures"
 ```
+
+`scripts/verify_mcp.py` éprouve le serveur MCP par une session `stdio` réelle (découverte des outils,
+parité octet pour octet avec le moteur, collisions, clients simultanés, jonctions, chemins refusés) ; le
+test `tests/test_mcp_server.py` le lance sur les sources.
 
 `verify_compression.py` convertit les PNG des assets (ou les images passées avec `--inputs`) en PNG,
 JPEG et WebP à plusieurs qualités, contrôle dimensions et transparence, exige des pixels identiques pour un

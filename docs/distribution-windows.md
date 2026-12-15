@@ -8,7 +8,13 @@ Cible : Windows 10 ou 11, 64 bits.
 | --- | --- |
 | `ShrimpIt-vX.Y.Z-win64.zip` | Version portable : extraire, puis double-cliquer sur `ShrimpIt.exe`. |
 | `ShrimpIt-vX.Y.Z-setup.exe` | Installateur classique avec raccourcis et désinstallation. |
-| `SHA256SUMS.txt` | Empreintes SHA-256 des deux fichiers. |
+| `ShrimpIt-MCP-vX.Y.Z-win64.zip` | Serveur MCP local (`shrimpit-mcp.exe`) pour Codex, Claude Code, Antigravity… |
+| `ShrimpIt-MCP-vX.Y.Z.mcpb` | Extension Claude Desktop contenant le même serveur. |
+| `SHA256SUMS.txt` | Empreintes SHA-256 des quatre fichiers. |
+
+Les deux fichiers MCP ne s'installent pas comme l'application : voir le [guide MCP](mcp.md). `build_windows.ps1`
+les construit après l'application (`scripts/build_mcp.ps1`, `-SkipMcp` pour les omettre) et les ajoute à
+`SHA256SUMS.txt` et aux notes de release ; ils demandent Node.js (`npx`) pour valider et emballer le `.mcpb`.
 
 `X.Y.Z` est la version déclarée dans [`src/shrimpit/__init__.py`](../src/shrimpit/__init__.py). Ces noms suivent la
 convention de release ReefKit, lue par ReefKit Launcher (voir [Convention de release](#convention-de-release)). Les

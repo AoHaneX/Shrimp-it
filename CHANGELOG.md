@@ -3,6 +3,16 @@
 Chaque section `## X.Y.Z` devient la partie « Nouveautés » des notes de la release GitHub `vX.Y.Z`
 (`packaging/reefkit_release.py`).
 
+## Non publié
+
+### Ajouts
+
+- **Serveur MCP local** (`shrimpit-mcp`) : Codex, Claude Code, Claude Desktop et Google Antigravity peuvent
+  compresser, convertir, redimensionner et agrandir les images du PC avec le moteur de Shrimp'It, dans les
+  dossiers autorisés par l'utilisateur, sans port réseau et sans toucher aux originaux. Livré sous forme de
+  `ShrimpIt-MCP-vX.Y.Z-win64.zip` et d'extension Claude Desktop `ShrimpIt-MCP-vX.Y.Z.mcpb`, tous deux dans
+  `SHA256SUMS.txt`. Guide : `docs/mcp.md`.
+
 ## 1.3.0
 
 ### Ajouts

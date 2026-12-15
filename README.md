@@ -127,6 +127,15 @@ Vous pouvez ajouter un préfixe ou changer le suffixe : `web-[original name]-fin
 
 Le suffixe par défaut suit le facteur choisi (`-x2`, `-x3`, `-x4`) ou les dimensions personnalisées. Un modèle personnalisé reste conservé lorsque le facteur change ; son extension s’adapte au format de sortie. Gardez cette extension dans le champ. Sans le marqueur, un nom commun est utilisé et les doublons sont numérotés. Les originaux ne sont jamais renommés.
 
+## Utiliser Shrimp'It avec une IA
+
+Shrimp'It propose un **serveur MCP local** : Codex, Claude (Code et Desktop) ou Google Antigravity peuvent compresser, convertir, redimensionner et agrandir les images de votre PC avec le moteur de l'application, sans qu'aucune image quitte la machine et sans port réseau. L'IA ne lit et n'écrit que dans les dossiers que vous autorisez, et vos originaux ne sont jamais modifiés.
+
+- Téléchargez `ShrimpIt-MCP-vX.Y.Z-win64.zip` (tous les clients) ou `ShrimpIt-MCP-vX.Y.Z.mcpb` (extension Claude Desktop) dans les [releases](https://github.com/AoHaneX/Shrimp-it/releases), à partir de la première version qui les publie ; leurs empreintes sont dans `SHA256SUMS.txt`.
+- Exemple pour Codex : `codex mcp add shrimpit -- "C:\Outils\ShrimpIt-MCP\shrimpit-mcp.exe" --allow-dir "C:\Users\Nom\Documents\ShrimpIt MCP"`.
+
+Le [guide MCP](docs/mcp.md) détaille l'installation manuelle, le choix des dossiers, la configuration de chaque client, la vérification, la mise à jour et la désinstallation. Il se termine par un prompt à coller dans un assistant local pour qu'il installe et vérifie tout seul Shrimp'It MCP. ChatGPT, Claude et Gemini dans un navigateur n'acceptent que des serveurs distants : ils ne peuvent pas utiliser ce paquet local.
+
 ## Installation et lancement
 
 Sans Python : utilisez la version portable (`ShrimpIt-vX.Y.Z-win64.zip`, à extraire puis lancer `ShrimpIt.exe`) ou l’installateur (`ShrimpIt-vX.Y.Z-setup.exe`), avec leurs empreintes dans `SHA256SUMS.txt`. Voir [Distribution Windows](docs/distribution-windows.md).
@@ -180,6 +189,8 @@ Pour exécuter seulement les tests :
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
+Le serveur MCP a ses propres vérifications : les tests de `tests/test_mcp_server.py` (extra `dev`, qui inclut le SDK `mcp`) et `scripts\verify_mcp.py`, qui ouvre une vraie session `stdio` sur les sources ou, avec `--exe`, sur un `shrimpit-mcp.exe` empaqueté.
+
 Les outils de sécurité sont facultatifs ; la recherche de vulnérabilités nécessite Internet :
 
 ```powershell
@@ -197,18 +208,18 @@ Une seule commande produit, dans `release\`, l’archive portable et l’install
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build_windows.ps1
 ```
 
-Le script installe au besoin l’extra `build` dans `.venv`, recompile `exoquant.dll` depuis ses sources, puis lance `ShrimpIt.exe --self-test` sur l’archive extraite, sans Python dans le `PATH`. Outils, fichiers produits et préparation d’une nouvelle version : [Distribution Windows](docs/distribution-windows.md).
+Le script installe au besoin l’extra `build` dans `.venv`, recompile `exoquant.dll` depuis ses sources, puis lance `ShrimpIt.exe --self-test` sur l’archive extraite, sans Python dans le `PATH`. Il construit aussi le serveur MCP (`ShrimpIt-MCP-vX.Y.Z-win64.zip` et `.mcpb`, qui demandent Node.js pour `npx`) et le fait répondre sur un vrai canal `stdio` ; `-SkipMcp` l'omet. Outils, fichiers produits et préparation d’une nouvelle version : [Distribution Windows](docs/distribution-windows.md).
 
 ## Organisation et documentation
 
 ```text
-src/shrimpit/        Moteur Pillow, historique et configuration
+src/shrimpit/        Moteur Pillow, historique, configuration et serveur MCP (mcp_server.py, mcp_access.py)
 src/shrimpit/gui/    Fenêtre, pages, widgets et traitements en arrière-plan
 src/shrimpit/assets/ Images, animations, son et police
 tests/              Tests automatisés
 scripts/            Vérification, préparation des exemples et construction Windows
 packaging/          Recettes PyInstaller et Inno Setup
-docs/               Architecture, distribution Windows et captures d’écran
+docs/               Architecture, distribution Windows, guide MCP et captures d’écran
 ```
 
 L’[architecture et les choix techniques](docs/architecture.md) décrivent l’organisation du code, les modes d’agrandissement, les grands exports et le format de l’historique.
@@ -219,7 +230,7 @@ L’historique (`history.json`) et les journaux (`logs\`) sont enregistrés dans
 
 - Publication de l’archive portable et de l’installateur dans les GitHub Releases, compilés automatiquement par GitHub Actions.
 - Préréglages expliqués (partage, site web, qualité élevée) avec estimation du poids.
-- Redimensionnement vers une taille maximale, y compris la réduction.
+- Redimensionnement vers une taille maximale, y compris la réduction (le serveur MCP n'agrandit que, comme l'application).
 - Import asynchrone pour les lots de plusieurs centaines d’images.
 - Gestion des profils ICC et des images haute profondeur.
 

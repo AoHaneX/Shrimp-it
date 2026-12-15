@@ -6,7 +6,9 @@ param(
     [string]$Python = "",
     # Git tag being released (vX.Y.Z): the build stops if it differs from the version of the code.
     [string]$Tag = "",
-    [switch]$SkipInstaller
+    [switch]$SkipInstaller,
+    # Skip the MCP server deliverables (scripts\build_mcp.ps1), e.g. for a quick local build.
+    [switch]$SkipMcp
 )
 
 $ErrorActionPreference = 'Stop'
@@ -140,7 +142,7 @@ try {
     New-Item -ItemType Directory -Force $release | Out-Null
     # SHA256SUMS.txt must never describe a stale installer: start from no deliverable of this version.
     # Files named after the former convention (*-Windows-Portable.zip, *-Windows-Setup.exe) are left alone.
-    foreach ($name in @("$baseName-win64.zip", "$baseName-setup.exe", 'SHA256SUMS.txt', 'release-notes.md')) {
+    foreach ($name in @("$baseName-win64.zip", "$baseName-setup.exe", "ShrimpIt-MCP-v$version-win64.zip", "ShrimpIt-MCP-v$version.mcpb", 'SHA256SUMS.txt', 'release-notes.md')) {
         Remove-Item (Join-Path $release $name) -ErrorAction SilentlyContinue
     }
     $zip = Join-Path $release "$baseName-win64.zip"
@@ -159,6 +161,10 @@ try {
     if ($SkipInstaller) { $finalizeArguments += '--allow-missing-installer' }
     & $Python packaging\reefkit_release.py finalize @finalizeArguments
     if ($LASTEXITCODE -ne 0) { throw 'The deliverables do not follow the release convention.' }
+    # MCP server: ShrimpIt-MCP-vX.Y.Z-win64.zip and .mcpb, started over stdio, then added to SHA256SUMS.txt.
+    if (-not $SkipMcp) {
+        & (Join-Path $PSScriptRoot 'build_mcp.ps1') -Python $Python -ReleaseDir $release
+    }
     # Start the interface from the extracted archive, as ReefKit Launcher will, in a sandboxed profile.
     & $Python packaging\reefkit_release.py smoke --dir $release
     if ($LASTEXITCODE -ne 0) { throw 'ShrimpIt.exe did not start from the portable archive.' }
