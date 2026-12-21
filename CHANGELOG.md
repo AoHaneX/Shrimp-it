@@ -12,6 +12,9 @@ Chaque section `## X.Y.Z` devient la partie « Nouveautés » des notes de la re
   dossiers autorisés par l'utilisateur, sans port réseau et sans toucher aux originaux. Livré sous forme de
   `ShrimpIt-MCP-vX.Y.Z-win64.zip` et d'extension Claude Desktop `ShrimpIt-MCP-vX.Y.Z.mcpb`, tous deux dans
   `SHA256SUMS.txt`. Guide : `docs/mcp.md`.
+- **Serveur MCP dans l'installation** : `ShrimpIt-vX.Y.Z-win64.zip` et l'installateur contiennent aussi
+  `mcp\shrimpit-mcp.exe`, installé et mis à jour avec l'application, afin que ReefKit Tools le détecte sans
+  configuration.
 
 ## 1.3.0
 

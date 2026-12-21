@@ -139,6 +139,15 @@ try {
     & $Python -m PyInstaller --noconfirm --clean --log-level WARN --distpath $dist --workpath $work packaging\shrimpit.spec
     if ($LASTEXITCODE -ne 0) { throw 'PyInstaller build failed.' }
 
+    if (-not $SkipMcp) {
+        # The MCP server ships inside the app folder (mcp\), so ReefKit Launcher installs it with Shrimp'It
+        # and ReefKit Tools finds it next to ShrimpIt.exe without any configuration.
+        & $Python -m PyInstaller --noconfirm --clean --log-level WARN --distpath $dist --workpath (Join-Path $projectRoot 'build\pyinstaller-mcp') packaging\shrimpit-mcp.spec
+        if ($LASTEXITCODE -ne 0) { throw 'PyInstaller build of the MCP server failed.' }
+        Remove-Item (Join-Path $bundle 'mcp') -Recurse -Force -ErrorAction SilentlyContinue
+        Copy-Item (Join-Path $dist 'shrimpit-mcp') (Join-Path $bundle 'mcp') -Recurse
+    }
+
     New-Item -ItemType Directory -Force $release | Out-Null
     # SHA256SUMS.txt must never describe a stale installer: start from no deliverable of this version.
     # Files named after the former convention (*-Windows-Portable.zip, *-Windows-Setup.exe) are left alone.
@@ -163,7 +172,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'The deliverables do not follow the release convention.' }
     # MCP server: ShrimpIt-MCP-vX.Y.Z-win64.zip and .mcpb, started over stdio, then added to SHA256SUMS.txt.
     if (-not $SkipMcp) {
-        & (Join-Path $PSScriptRoot 'build_mcp.ps1') -Python $Python -ReleaseDir $release
+        & (Join-Path $PSScriptRoot 'build_mcp.ps1') -Python $Python -ReleaseDir $release -ReuseBundle
     }
     # Start the interface from the extracted archive, as ReefKit Launcher will, in a sandboxed profile.
     & $Python packaging\reefkit_release.py smoke --dir $release
