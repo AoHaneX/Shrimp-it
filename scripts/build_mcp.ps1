@@ -5,7 +5,9 @@
 # Run it through build_windows.ps1, or alone after a first build_windows.ps1 (it needs release\SHA256SUMS.txt).
 param(
     [string]$Python = "",
-    [string]$ReleaseDir = ""
+    [string]$ReleaseDir = "",
+    # Use dist\shrimpit-mcp as built by build_windows.ps1 instead of running PyInstaller again.
+    [switch]$ReuseBundle
 )
 
 $ErrorActionPreference = 'Stop'
@@ -48,8 +50,10 @@ try {
 
     # Always rebuild the ExoQuant palette engine from the reviewed C sources, as build_windows.ps1 does.
     Invoke-Checked 'Could not compile the ExoQuant palette engine.' { & $Python scripts\build_png_engine.py }
-    Invoke-Checked 'PyInstaller build failed.' {
-        & $Python -m PyInstaller --noconfirm --clean --log-level WARN --distpath $dist --workpath $work packaging\shrimpit-mcp.spec
+    if (-not ($ReuseBundle -and (Test-Path (Join-Path $bundle 'shrimpit-mcp.exe')))) {
+        Invoke-Checked 'PyInstaller build failed.' {
+            & $Python -m PyInstaller --noconfirm --clean --log-level WARN --distpath $dist --workpath $work packaging\shrimpit-mcp.spec
+        }
     }
     Invoke-Checked 'Could not create the MCP archive.' {
         & $Python packaging\mcp_release.py package --bundle $bundle --release $ReleaseDir --stage $stage

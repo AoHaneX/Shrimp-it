@@ -37,7 +37,7 @@ Les fichiers se trouvent dans la section *Assets* de la [dernière release](http
 | `ShrimpIt-MCP-vX.Y.Z.mcpb` | Claude Desktop : extension à ouvrir d'un double-clic |
 | `SHA256SUMS.txt` | Empreintes SHA-256 de tous les fichiers de la release, MCP compris |
 
-Les fichiers `ShrimpIt-vX.Y.Z-win64.zip` et `ShrimpIt-vX.Y.Z-setup.exe` sont l'application avec fenêtre : ils ne contiennent pas le serveur MCP. Windows 10 ou 11 en 64 bits ; Python n'est pas nécessaire. Les exécutables ne sont pas signés : si SmartScreen s'affiche, choisissez « Informations complémentaires », puis « Exécuter quand même ».
+Les fichiers `ShrimpIt-vX.Y.Z-win64.zip` et `ShrimpIt-vX.Y.Z-setup.exe` sont l'application avec fenêtre ; à partir de la première version qui publie le serveur MCP, ils le contiennent aussi, dans le sous-dossier `mcp\` (`mcp\shrimpit-mcp.exe`), pour que ReefKit Launcher l'installe avec l'application et que ReefKit Tools le trouve sans configuration. Windows 10 ou 11 en 64 bits ; Python n'est pas nécessaire. Les exécutables ne sont pas signés : si SmartScreen s'affiche, choisissez « Informations complémentaires », puis « Exécuter quand même ».
 
 Vérifiez le téléchargement (la ligne affichée doit être celle de `SHA256SUMS.txt`) :
 
